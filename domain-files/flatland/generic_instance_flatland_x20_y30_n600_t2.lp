@@ -19,7 +19,7 @@
 
 % Train
 object(train(0),train).
-object(train(1),train).
+% object(train(1),train).
 
 
 % Tracks
@@ -50,11 +50,11 @@ property(train(0),speed,1).
 property(train(0),id,0).
 
 % Train1
-property(train(1),dep,0).
-property(train(1),direction,0).
-property(train(1),arr,12).
-property(train(1),speed,1).
-property(train(1),id,1).
+% property(train(1),dep,0).
+% property(train(1),direction,0).
+% property(train(1),arr,12).
+% property(train(1),speed,1).
+% property(train(1),id,1).
 
 % Track Properties
 property(track(2064),code,2064).
@@ -103,10 +103,45 @@ position((2,2),end,train(0)).
 row(0..19).
 col(0..29).
 
-% % ---------- NODES----------
-% node((R,C)) :- row(R), col(C).% % % ----------------------------------------------------------
-edge((0,0),(0,1)).
-edge((0,2),(0,3)).
-edge((0,1),(0,2)).
-edge((0,2),(0,1)).
-edge((0,3),(0,2)).
+% % ---------- Cells----------
+cell((R,C)) :- row(R), col(C).
+% % % ----------------------------------------------------------
+% edge((0,0),(0,1)).
+% edge((0,2),(0,3)).
+% edge((0,1),(0,2)).
+% edge((0,2),(0,1)).
+% edge((0,3),(0,2)).
+
+
+
+
+% cell((0,0),    0).  cell((0,1),16386).  cell((0,2),1025).  cell((0,3),4608).
+% cell((1,0),16386).  cell((1,1),38433).  cell((1,2),1025).  cell((1,3),6672).
+% cell((2,0),   72).  cell((2,1), 3089).  cell((2,2),1025).  cell((2,3),2064).
+
+% node((0,0)).
+% node((0,1)).
+% node((0,2)).
+% node((0,3)).
+% node((1,0)).
+% node((1,1)).
+% node((1,2)).
+% node((1,3)).
+% node((2,0)).
+% node((2,1)).
+% node((2,2)).
+% node((2,3)).
+
+
+% position((0,0),cell,O),object(O,track),property(track(0),code,0).
+% position((0,1),cell,O),object(O,track),property(track(16386),code,16386).
+% position((0,2),cell,O),object(O,track),property(track(1025),code,1025).
+% position((0,3),cell,O),object(O,track),property(track(4608),code,4608).
+% position((1,0),cell,O),object(O,track),property(track(16386),code,16386).
+% position((1,1),cell,O),object(O,track),property(track(38433),code,38433).
+% position((1,2),cell,O),object(O,track),property(track(1025),code,1025).
+% position((1,3),cell,O),object(O,track),property(track(6672),code,6672).
+% position((2,0),cell,O),object(O,track),property(track(72),code,72).
+% position((2,1),cell,O),object(O,track),property(track(3089),code,3089).
+% position((2,2),cell,O),object(O,track),property(track(1025),code,1025).
+% position((2,3),cell,O),object(O,track),property(track(2064),code,2064).   

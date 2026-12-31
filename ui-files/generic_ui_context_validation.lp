@@ -96,6 +96,29 @@ object_placement_rejected(N,O,T,R) :-missing_placement_requirement(N,O,T,R,_).
 % the same type occupies the destination node.
 object_placement_rejected(N,O,T,R) :- same_type_placement_conflict(N,R,O,T).
 
+% Reject a NEW placement when this object already has the same role
+% at another node. Clicking its existing node remains a no-op.
+object_role_placement_conflict(N,O,T,R,ExistingNode) :-
+    object_selected_for_placement(O,T,R),
+    not type_role_multi_position(T),
+    node(N),
+    position(ExistingNode,R,O),
+    ExistingNode != N,
+    not position(N,R,O).
+
+object_placement_rejected(N,O,T,R) :-object_role_placement_conflict(N,O,T,R,_).
+
+% Revalidate a saved rejected attempt independently of the current
+% placement selection. Drop the error when its conflict no longer exists.
+rejected_role_placement_conflict(O,R,N,ExistingNode) :-
+    _clinguin_context(rejected_role_placement,(O,R,N)),
+    object(O,T),
+    not type_role_multi_position(T),
+    node(N),
+    position(ExistingNode,R,O),
+    ExistingNode != N,
+    not position(N,R,O).
+
 %  Determine whether the selected object can be placed.
 valid_object_placement(Row,Col,O,T,R) :-node((Row,Col)),object_selected_for_placement(O,T,R),not position((Row,Col),R,O),not object_placement_rejected((Row,Col),O,T,R),not _clinguin_unsat.
 
@@ -110,8 +133,13 @@ grid_selected_object(O) :-_clinguin_context(object_selected,O),object(O,_).
 grid_selected_node(Row,Col) :-grid_selected_object(O),node((Row,Col)),position((Row,Col),_,O).
 
 % VALID DIRECTED EDGES
-directed_edge(A,B) :- node(A),node(B),edge(A,B), A != B.
+directed_edge((R1,C1),(R2,C2)) :-edge((R1,C1),(R2,C2)),node((R1,C1)),node((R2,C2)),(R1,C1) != (R2,C2).
 
 % 2. IDENTIFY EDGE ENDPOINTS
-edge_endpoint(N) :- directed_edge(N,_).
-edge_endpoint(N) :- directed_edge(_,N).
+edge_endpoint(A) :- directed_edge(A,_).
+edge_endpoint(B) :- directed_edge(_,B).
+
+
+edge_endpoint(C)  :- hyperedge(C,_,_).
+edge_endpoint(C')  :- hyperedge(_,C',_).
+edge_endpoint(C'') :- hyperedge(_,_,C'').

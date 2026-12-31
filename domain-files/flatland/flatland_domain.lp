@@ -52,8 +52,8 @@ type_property(train,id,int,required).
 
 type_property(track,code,int,required).
 
-
-
+% Track objects may have the same role at multiple nodes.
+type_role_multi_position(track).
 % Valid train directions
 % train_direction(0).
 % train_direction(1).

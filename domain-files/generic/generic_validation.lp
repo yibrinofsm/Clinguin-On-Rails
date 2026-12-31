@@ -128,6 +128,21 @@ object_image_count(O,N) :-object(O,_),N = #count { R,I : image(O,R,I) }.
 object_position_count(O,N) :-object(O,_),N = #count { Node,R : position(Node,R,O) }.
 
 
+
+% an object O can have at most one position for each role R. If we try to place the 
+% same object with the same role at another node,
+%  reject the placement and display an error in that object’s Inspect section.
+
+% ============================================================
+% ONE POSITION PER OBJECT AND ROLE
+% ============================================================
+
+% Count positions only for object types requiring role uniqueness.
+object_role_position_count(O,R,Count) :-object(O,T),not type_role_multi_position(T),position(_,R,O),Count = #count { N : position(N,R,O) }.
+    
+% Diagnose invalid data already present in an imported/current instance.
+% Keep this as a diagnostic rule so the inspector can still be rendered.
+object_role_multiple_positions(O,R,Count) :-object_role_position_count(O,R,Count), Count > 1.
 % ============================================================
 % 4. GENERIC SCHEMA INFORMATION
 % ============================================================

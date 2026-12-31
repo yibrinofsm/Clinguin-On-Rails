@@ -1170,9 +1170,144 @@ attr(inspector_position_role(O,T,N,R),"font-size","8px") :- elem(inspector_posit
 % ============================================================
 % OBJECT PLACEMENT: ROLE SELECTION
 % ============================================================
+% ============================================================
+% INSPECTOR: PLACEMENT ERRORS
+% ============================================================
 
+% A separate error ID for each role, or each rejected-node conflict,
+% prevents conflicting label attributes when several errors exist.
+
+% Error for duplicate positions already present in the instance.
+inspector_placement_error(
+    O,T,duplicate_role(R),
+    @concat(
+        "Object ",O,
+        " has role ",R,
+        " at ",Count,
+        " different nodes. Only one node is allowed for each object-role pair."
+    )
+) :-
+    object_selected_for_inspection(O,T),
+    object_role_multiple_positions(O,R,Count).
+
+
+% Error for a new placement that was rejected.
+inspector_placement_error(
+    O,T,rejected_role(R,N,ExistingNode),
+    @concat(
+        "Cannot place object ",O,
+        " with role ",R,
+        " at node ",N,
+        ": this role is already placed at node ",ExistingNode,
+        ". The new placement was not added."
+    )
+) :-
+    object_selected_for_inspection(O,T),
+    rejected_role_placement_conflict(O,R,N,ExistingNode).
+
+
+% ============================================================
+% ERROR CONTAINER
+% ============================================================
+
+elem(inspector_placement_errors(O,T),container,inspector_body) :-
+    inspector_placement_error(O,T,_,_).
+
+attr(inspector_placement_errors(O,T),order,5) :-
+    elem(inspector_placement_errors(O,T),container,_).
+
+attr(inspector_placement_errors(O,T),child_layout,flex) :-
+    elem(inspector_placement_errors(O,T),container,_).
+
+attr(inspector_placement_errors(O,T),flex_direction,column) :-
+    elem(inspector_placement_errors(O,T),container,_).
+
+attr(inspector_placement_errors(O,T),class,
+    ("d-flex";"flex-column";"gap-2";"p-3";"rounded-3";"w-100")) :-
+    elem(inspector_placement_errors(O,T),container,_).
+
+attr(inspector_placement_errors(O,T),background_color,"#FEF2F2") :-
+    elem(inspector_placement_errors(O,T),container,_).
+
+attr(inspector_placement_errors(O,T),"border","1px solid #FECACA") :-
+    elem(inspector_placement_errors(O,T),container,_).
+
+
+% ============================================================
+% ERROR TITLE
+% ============================================================
+
+elem(
+    inspector_placement_errors_title(O,T),
+    label,
+    inspector_placement_errors(O,T)
+) :-
+    elem(inspector_placement_errors(O,T),container,_).
+
+attr(inspector_placement_errors_title(O,T),order,1) :-
+    elem(inspector_placement_errors_title(O,T),label,_).
+
+attr(inspector_placement_errors_title(O,T),label,"Placement errors") :-
+    elem(inspector_placement_errors_title(O,T),label,_).
+
+attr(inspector_placement_errors_title(O,T),class,
+    ("fw-bold";"text-danger";"m-0")) :-
+    elem(inspector_placement_errors_title(O,T),label,_).
+
+
+% ============================================================
+% ERROR MESSAGES
+% ============================================================
+
+elem(
+    inspector_placement_error_text(O,T,Key),
+    label,
+    inspector_placement_errors(O,T)
+) :-
+    inspector_placement_error(O,T,Key,_).
+
+attr(inspector_placement_error_text(O,T,Key),label,Message) :-
+    inspector_placement_error(O,T,Key,Message).
+
+attr(inspector_placement_error_text(O,T,Key),order,Index+10) :-
+    inspector_placement_error(O,T,Key,_),
+    Index = #count {
+        Other :
+        inspector_placement_error(O,T,Other,_),
+        Other < Key
+    }.
+
+attr(inspector_placement_error_text(O,T,Key),class,
+    ("text-danger";"text-start";"text-break";"small";"m-0")) :-
+    elem(inspector_placement_error_text(O,T,Key),label,_).
+
+
+% ============================================================
+% REJECTED-ATTEMPT CONTEXT
+% ============================================================
+
+% Restore a still-valid rejected attempt after a server response.
+when(w,load,context,
+    (rejected_role_placement,(O,R,N))) :-
+    rejected_role_placement_conflict(O,R,N,_).
+
+% Clear the previous attempted-placement error when starting
+% another placement selection.
+% Existing duplicate positions remain diagnosed from position/3.
+
+when(object_select(O,T),click,context,
+    (rejected_role_placement,none)) :-
+    complete(O,T).
+
+when(placement_role_button(O,R),click,context,
+    (rejected_role_placement,none)) :-
+    elem(placement_role_button(O,R),button,_).
+
+when(unselect_placement(O,T),click,context,
+    (rejected_role_placement,none)) :-
+    elem(unselect_placement(O,T),button,_).
 % Preserve placement selection.
 when(w,load,context,(object_selected,O)) :- _clinguin_context(object_selected,O),complete(O,_).
 when(w,load,context,(selected_role_for_placement,R)) :- _clinguin_context(object_selected,O),_clinguin_context(selected_role_for_placement,R),complete(O,T),type_role(T,R),image(O,R,_).
-elem(b1, button, w). elem(b2, button, w). elem(l, line, w). attr(l, start, b1). attr(l, end, b2). elem(b1, color, @color(blue)).
+% elem(b1, button, w). elem(b2, button, w). elem(l, line, w). attr(l, start, b1). attr(l, end, b2). elem(b1, color, @color(blue)).
 
