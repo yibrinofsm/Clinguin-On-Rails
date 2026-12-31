@@ -1,4 +1,3 @@
-
 % ============================================================
 % MAIN WINDOW
 % ============================================================
@@ -28,7 +27,7 @@ attr(download_button,order,3).
 attr(download_button,label,"Download").
 attr(download_button,icon,"fa-download").
 attr(download_button,class,("btn-outline-success";"px-2";"btn-sm")).
-when(download_button,click,call,download).
+when(download_button,click,call,download("#show position/3. #show node/1. #show property/3. #show object/2.","generic_flatland_instance.lp")).
 
 elem(restart_button,button,menu_bar).
 attr(restart_button,order,4).
@@ -48,13 +47,22 @@ when(help_button,click,update,(dialog(help),visibility,shown)).
 % GRAPH DISPLAY CONTEXT
 % ============================================================
 
-graph_mode(edges) :- not _clinguin_context(graph_mode,_).
-graph_mode(M) :- _clinguin_context(graph_mode,M).
+% All edges are hidden by default.
+show_edges(on) :- _clinguin_context(show_edges,on).
+show_edges(off) :- _clinguin_context(show_edges,off).
+show_edges(off) :- not _clinguin_context(show_edges,_).
 
+% All hyperedges are hidden by default.
+show_hyperedges(on) :- _clinguin_context(show_hyperedges,on).
+show_hyperedges(off) :- _clinguin_context(show_hyperedges,off).
+show_hyperedges(off) :- not _clinguin_context(show_hyperedges,_).
+
+% Edge hover is enabled by default.
 edge_hover(on) :- not _clinguin_context(edge_hover,off).
 edge_hover(on) :- _clinguin_context(edge_hover,on).
 edge_hover(off) :- _clinguin_context(edge_hover,off).
 
+% Hyperedge hover is enabled by default.
 hyperedge_hover(on) :- not _clinguin_context(hyperedge_hover,off).
 hyperedge_hover(on) :- _clinguin_context(hyperedge_hover,on).
 hyperedge_hover(off) :- _clinguin_context(hyperedge_hover,off).
@@ -174,110 +182,241 @@ attr(graph_controls_header(D),order,1) :- active_domain(D).
 attr(graph_controls_header(D),flex_direction,row) :- active_domain(D).
 attr(graph_controls_header(D),class,("d-flex";"flex-row";"align-items-center";"gap-1";"me-1")) :- active_domain(D).
 
-elem(graph_controls_icon(D),icon,graph_controls_header(D)) :- active_domain(D).
-attr(graph_controls_icon(D),order,1) :- active_domain(D).
-attr(graph_controls_icon(D),icon,"fa-diagram-project") :- active_domain(D).
-attr(graph_controls_icon(D),class,"text-secondary") :- active_domain(D).
-attr(graph_controls_icon(D),"font-size","11px") :- active_domain(D).
+% FIX: Bind D through active_domain(D) in every header rule.
 
-elem(graph_controls_label(D),label,graph_controls_header(D)) :- active_domain(D).
-attr(graph_controls_label(D),order,2) :- active_domain(D).
-attr(graph_controls_label(D),label,"GRAPH") :- active_domain(D).
-attr(graph_controls_label(D),class,("fw-bold";"text-secondary";"m-0";"text-nowrap")) :- active_domain(D).
-attr(graph_controls_label(D),"font-size","8px") :- active_domain(D).
-attr(graph_controls_label(D),"letter-spacing","0.06em") :- active_domain(D).
+elem(graph_controls_icon(D),icon,graph_controls_header(D)) :-
+    active_domain(D).
+
+attr(graph_controls_icon(D),order,1) :-
+    active_domain(D).
+
+attr(graph_controls_icon(D),icon,"fa-diagram-project") :-
+    active_domain(D).
+
+attr(graph_controls_icon(D),class,"text-secondary") :-
+    active_domain(D).
+
+attr(graph_controls_icon(D),"font-size","11px") :-
+    active_domain(D).
+
+elem(graph_controls_label(D),label,graph_controls_header(D)) :-
+    active_domain(D).
+
+attr(graph_controls_label(D),order,2) :-
+    active_domain(D).
+
+attr(graph_controls_label(D),label,"GRAPH") :-
+    active_domain(D).
+
+attr(graph_controls_label(D),class,("fw-bold";"text-secondary";"m-0";"text-nowrap")) :-
+    active_domain(D).
+
+attr(graph_controls_label(D),"font-size","8px") :-
+    active_domain(D).
+
+attr(graph_controls_label(D),"letter-spacing","0.06em") :-
+    active_domain(D).
 
 % ============================================================
-% SHOW ALL EDGES
+% SHOW / HIDE ALL EDGES
 % ============================================================
 
 elem(edges_toggle_button(D),button,graph_controls(D)) :- active_domain(D).
 attr(edges_toggle_button(D),order,2) :- active_domain(D).
-attr(edges_toggle_button(D),label,"Show all edges") :- active_domain(D).
-attr(edges_toggle_button(D),icon,"fa-arrow-right") :- active_domain(D).
-attr(edges_toggle_button(D),class,("btn-primary";"text-white";"px-2";"btn-sm")) :- active_domain(D), graph_mode(edges).
-attr(edges_toggle_button(D),class,("btn-outline-primary";"px-2";"btn-sm")) :- active_domain(D), graph_mode(hyperedges).
-when(edges_toggle_button(D),click,context,(graph_mode,edges)) :- active_domain(D).
-when(edges_toggle_button(D),click,context,(edge_hover,off)) :- active_domain(D).
-when(edges_toggle_button(D),click,call,get) :- active_domain(D).
+
+attr(edges_toggle_button(D),label,"Show all edges") :-
+    active_domain(D), show_edges(off).
+
+attr(edges_toggle_button(D),label,"Hide all edges") :-
+    active_domain(D), show_edges(on).
+
+attr(edges_toggle_button(D),icon,"fa-arrow-right") :-
+    active_domain(D).
+
+attr(edges_toggle_button(D),class,("btn-primary";"text-white";"px-2";"btn-sm")) :-
+    active_domain(D), show_edges(on).
+
+attr(edges_toggle_button(D),class,("btn-outline-primary";"px-2";"btn-sm")) :-
+    active_domain(D), show_edges(off).
+
+when(edges_toggle_button(D),click,context,(show_edges,on)) :-
+    active_domain(D), show_edges(off).
+
+when(edges_toggle_button(D),click,context,(show_edges,off)) :-
+    active_domain(D), show_edges(on).
+
+when(edges_toggle_button(D),click,call,get) :-
+    active_domain(D).
 
 % ============================================================
-% SHOW ALL HYPEREDGES
+% SHOW / HIDE ALL HYPEREDGES
 % ============================================================
 
-elem(hyperedges_toggle_button(D),button,graph_controls(D)) :- active_domain(D).
-attr(hyperedges_toggle_button(D),order,3) :- active_domain(D).
-attr(hyperedges_toggle_button(D),label,"Show all hyperedges") :- active_domain(D).
-attr(hyperedges_toggle_button(D),icon,"fa-code-branch") :- active_domain(D).
-attr(hyperedges_toggle_button(D),class,("btn-info";"text-white";"px-2";"btn-sm")) :- active_domain(D), graph_mode(hyperedges).
-attr(hyperedges_toggle_button(D),class,("btn-outline-info";"px-2";"btn-sm")) :- active_domain(D), graph_mode(edges).
-when(hyperedges_toggle_button(D),click,context,(graph_mode,hyperedges)) :- active_domain(D).
-when(hyperedges_toggle_button(D),click,context,(hyperedge_hover,off)) :- active_domain(D).
-when(hyperedges_toggle_button(D),click,call,get) :- active_domain(D).
+elem(hyperedges_toggle_button(D),button,graph_controls(D)) :-
+    active_domain(D).
+
+attr(hyperedges_toggle_button(D),order,3) :-
+    active_domain(D).
+
+attr(hyperedges_toggle_button(D),label,"Show all hyperedges") :-
+    active_domain(D), show_hyperedges(off).
+
+attr(hyperedges_toggle_button(D),label,"Hide all hyperedges") :-
+    active_domain(D), show_hyperedges(on).
+
+attr(hyperedges_toggle_button(D),icon,"fa-code-branch") :-
+    active_domain(D).
+
+attr(hyperedges_toggle_button(D),class,("btn-info";"text-white";"px-2";"btn-sm")) :-
+    active_domain(D), show_hyperedges(on).
+
+attr(hyperedges_toggle_button(D),class,("btn-outline-info";"px-2";"btn-sm")) :-
+    active_domain(D), show_hyperedges(off).
+
+when(hyperedges_toggle_button(D),click,context,(show_hyperedges,on)) :-
+    active_domain(D), show_hyperedges(off).
+
+when(hyperedges_toggle_button(D),click,context,(show_hyperedges,off)) :-
+    active_domain(D), show_hyperedges(on).
+
+when(hyperedges_toggle_button(D),click,call,get) :-
+    active_domain(D).
 
 % ============================================================
-% EDGE HOVER ON/OFF
+% EDGE HOVER ON / OFF
 % ============================================================
 
-elem(edge_hover_toggle(D),button,graph_controls(D)) :- active_domain(D).
-attr(edge_hover_toggle(D),order,4) :- active_domain(D).
-attr(edge_hover_toggle(D),label,"Edge hover on") :- active_domain(D), edge_hover(on).
-attr(edge_hover_toggle(D),label,"Edge hover off") :- active_domain(D), edge_hover(off).
-attr(edge_hover_toggle(D),icon,"fa-computer-mouse") :- active_domain(D).
-attr(edge_hover_toggle(D),class,("btn-success";"text-white";"px-2";"btn-sm")) :- active_domain(D), edge_hover(on).
-attr(edge_hover_toggle(D),class,("btn-outline-secondary";"px-2";"btn-sm")) :- active_domain(D), edge_hover(off).
-when(edge_hover_toggle(D),click,context,(graph_mode,edges)) :- active_domain(D).
-when(edge_hover_toggle(D),click,context,(edge_hover,off)) :- active_domain(D), edge_hover(on).
-when(edge_hover_toggle(D),click,context,(edge_hover,on)) :- active_domain(D), edge_hover(off).
-when(edge_hover_toggle(D),click,call,get) :- active_domain(D).
+elem(edge_hover_toggle(D),button,graph_controls(D)) :-
+    active_domain(D).
+
+attr(edge_hover_toggle(D),order,4) :-
+    active_domain(D).
+
+attr(edge_hover_toggle(D),label,"Edge hover on") :-
+    active_domain(D), edge_hover(on).
+
+attr(edge_hover_toggle(D),label,"Edge hover off") :-
+    active_domain(D), edge_hover(off).
+
+attr(edge_hover_toggle(D),icon,"fa-computer-mouse") :-
+    active_domain(D).
+
+attr(edge_hover_toggle(D),class,("btn-success";"text-white";"px-2";"btn-sm")) :-
+    active_domain(D), edge_hover(on).
+
+attr(edge_hover_toggle(D),class,("btn-outline-secondary";"px-2";"btn-sm")) :-
+    active_domain(D), edge_hover(off).
+
+when(edge_hover_toggle(D),click,context,(edge_hover,off)) :-
+    active_domain(D), edge_hover(on).
+
+when(edge_hover_toggle(D),click,context,(edge_hover,on)) :-
+    active_domain(D), edge_hover(off).
+
+when(edge_hover_toggle(D),click,call,get) :-
+    active_domain(D).
 
 % ============================================================
-% HYPEREDGE HOVER ON/OFF
+% HYPEREDGE HOVER ON / OFF
 % ============================================================
 
-elem(hyperedge_hover_toggle(D),button,graph_controls(D)) :- active_domain(D).
-attr(hyperedge_hover_toggle(D),order,5) :- active_domain(D).
-attr(hyperedge_hover_toggle(D),label,"Hyperedge hover on") :- active_domain(D), hyperedge_hover(on).
-attr(hyperedge_hover_toggle(D),label,"Hyperedge hover off") :- active_domain(D), hyperedge_hover(off).
-attr(hyperedge_hover_toggle(D),icon,"fa-computer-mouse") :- active_domain(D).
-attr(hyperedge_hover_toggle(D),class,("btn-success";"text-white";"px-2";"btn-sm")) :- active_domain(D), hyperedge_hover(on).
-attr(hyperedge_hover_toggle(D),class,("btn-outline-secondary";"px-2";"btn-sm")) :- active_domain(D), hyperedge_hover(off).
-when(hyperedge_hover_toggle(D),click,context,(graph_mode,hyperedges)) :- active_domain(D).
-when(hyperedge_hover_toggle(D),click,context,(hyperedge_hover,off)) :- active_domain(D), hyperedge_hover(on).
-when(hyperedge_hover_toggle(D),click,context,(hyperedge_hover,on)) :- active_domain(D), hyperedge_hover(off).
-when(hyperedge_hover_toggle(D),click,call,get) :- active_domain(D).
+elem(hyperedge_hover_toggle(D),button,graph_controls(D)) :-
+    active_domain(D).
+
+attr(hyperedge_hover_toggle(D),order,5) :-
+    active_domain(D).
+
+attr(hyperedge_hover_toggle(D),label,"Hyperedge hover on") :-
+    active_domain(D), hyperedge_hover(on).
+
+attr(hyperedge_hover_toggle(D),label,"Hyperedge hover off") :-
+    active_domain(D), hyperedge_hover(off).
+
+attr(hyperedge_hover_toggle(D),icon,"fa-computer-mouse") :-
+    active_domain(D).
+
+attr(hyperedge_hover_toggle(D),class,("btn-success";"text-white";"px-2";"btn-sm")) :-
+    active_domain(D), hyperedge_hover(on).
+
+attr(hyperedge_hover_toggle(D),class,("btn-outline-secondary";"px-2";"btn-sm")) :-
+    active_domain(D), hyperedge_hover(off).
+
+when(hyperedge_hover_toggle(D),click,context,(hyperedge_hover,off)) :-
+    active_domain(D), hyperedge_hover(on).
+
+when(hyperedge_hover_toggle(D),click,context,(hyperedge_hover,on)) :-
+    active_domain(D), hyperedge_hover(off).
+
+when(hyperedge_hover_toggle(D),click,call,get) :-
+    active_domain(D).
 
 % ============================================================
 % HOVER INSTRUCTION
 % ============================================================
 
-elem(graph_hover_info(D),container,graph_controls(D)) :- active_domain(D).
-attr(graph_hover_info(D),order,6) :- active_domain(D).
-attr(graph_hover_info(D),flex_direction,row) :- active_domain(D).
-attr(graph_hover_info(D),class,("d-flex";"flex-row";"align-items-center";"gap-1";"ms-auto")) :- active_domain(D).
+elem(graph_hover_info(D),container,graph_controls(D)) :-
+    active_domain(D).
 
-elem(graph_hover_icon(D),icon,graph_hover_info(D)) :- active_domain(D).
-attr(graph_hover_icon(D),order,1) :- active_domain(D).
-attr(graph_hover_icon(D),icon,"fa-circle-info") :- active_domain(D).
-attr(graph_hover_icon(D),class,"text-secondary") :- active_domain(D).
-attr(graph_hover_icon(D),"font-size","9px") :- active_domain(D).
+attr(graph_hover_info(D),order,6) :-
+    active_domain(D).
 
-elem(graph_hover_label(D),label,graph_hover_info(D)) :- active_domain(D).
-attr(graph_hover_label(D),order,2) :- active_domain(D).
-attr(graph_hover_label(D),label,"Hover a cell to inspect only its connections") :- active_domain(D).
-attr(graph_hover_label(D),class,("text-secondary";"m-0")) :- active_domain(D).
-attr(graph_hover_label(D),"font-size","9px") :- active_domain(D).
+attr(graph_hover_info(D),flex_direction,row) :-
+    active_domain(D).
+
+attr(graph_hover_info(D),class,("d-flex";"flex-row";"align-items-center";"gap-1";"ms-auto")) :-
+    active_domain(D).
+
+elem(graph_hover_icon(D),icon,graph_hover_info(D)) :-
+    active_domain(D).
+
+attr(graph_hover_icon(D),order,1) :-
+    active_domain(D).
+
+attr(graph_hover_icon(D),icon,"fa-circle-info") :-
+    active_domain(D).
+
+attr(graph_hover_icon(D),class,"text-secondary") :-
+    active_domain(D).
+
+attr(graph_hover_icon(D),"font-size","9px") :-
+    active_domain(D).
+
+elem(graph_hover_label(D),label,graph_hover_info(D)) :-
+    active_domain(D).
+
+attr(graph_hover_label(D),order,2) :-
+    active_domain(D).
+
+attr(graph_hover_label(D),label,"Hover a cell to inspect its connections") :-
+    active_domain(D).
+
+attr(graph_hover_label(D),class,("text-secondary";"m-0")) :-
+    active_domain(D).
+
+attr(graph_hover_label(D),"font-size","9px") :-
+    active_domain(D).
 
 % ============================================================
 % SHARED MODAL APPEARANCE
 % ============================================================
 
-attr(dialog(D),size,"lg") :- elem(dialog(D),modal,w).
-elem(dialog_sheet(D),container,dialog(D)) :- elem(dialog(D),modal,w).
-attr(dialog_sheet(D),order,1) :- elem(dialog(D),modal,w).
-attr(dialog_sheet(D),child_layout,flex) :- elem(dialog(D),modal,w).
-attr(dialog_sheet(D),flex_direction,column) :- elem(dialog(D),modal,w).
-attr(dialog_sheet(D),class,("d-flex";"flex-column";"gap-2";"p-2";"w-100")) :- elem(dialog(D),modal,w).
+attr(dialog(D),size,"lg") :-
+    elem(dialog(D),modal,w).
+
+elem(dialog_sheet(D),container,dialog(D)) :-
+    elem(dialog(D),modal,w).
+
+attr(dialog_sheet(D),order,1) :-
+    elem(dialog(D),modal,w).
+
+attr(dialog_sheet(D),child_layout,flex) :-
+    elem(dialog(D),modal,w).
+
+attr(dialog_sheet(D),flex_direction,column) :-
+    elem(dialog(D),modal,w).
+
+attr(dialog_sheet(D),class,("d-flex";"flex-column";"gap-2";"p-2";"w-100")) :-
+    elem(dialog(D),modal,w).
 
 % ============================================================
 % CLEAR SESSION EDITS MODAL
@@ -343,7 +482,7 @@ attr(dialog(help),title,"MAPF Instance Editor - Help").
 
 elem(dialog_text(help),label,dialog_sheet(help)).
 attr(dialog_text(help),order,1).
-attr(dialog_text(help),label,"This UI uses a generic and extensible Answer Set Programming (ASP) representation to support the generation, diagnosis, and visualization of Multi-Agent Path Finding (MAPF), Flatland, and other compatible grid-based domain instances using Clinguin. Instances are described through common predicates such as object/2, property/3, node/1, position/3, and image/3. Together, they describe which objects exist, their attributes, the available locations, their placements, and their visual appearance. The catalogue lists available objects. Use Add object to create an object. Inspect an object to manage its properties. To place an object, select it, choose a role such as start, end, or cell, and click a grid node. The same object can have different positions and images for different roles. GRAPH VISUALIZATION: Show all edges displays the complete directed graph. Show all hyperedges displays the complete hypergraph. Edge hover and Hyperedge hover are independent controls. When enabled, hovering a cell reveals only the connections associated with that cell. For hyperedges, both segments are shown when the hovered cell is the first, middle, or last node.").
+attr(dialog_text(help),label,"This UI uses a generic and extensible Answer Set Programming (ASP) representation to support the generation, diagnosis, and visualization of Multi-Agent Path Finding (MAPF), Flatland, and other compatible grid-based domain instances using Clinguin. Instances are described through common predicates such as object/2, property/3, node/1, position/3, and image/3. Together, they describe which objects exist, their attributes, the available locations, their placements, and their visual appearance. The catalogue lists available objects. Use Add object to create an object. Inspect an object to manage its properties. To place an object, select it, choose a role such as start, end, or cell, and click a grid node. The same object can have different positions and images for different roles. GRAPH VISUALIZATION: Show all edges and Show all hyperedges are independent controls. Each can display or hide its graph without changing the other. Edge hover and Hyperedge hover are also independent. When enabled, hovering a cell reveals its associated connections, provided the corresponding Show all control is off. For hyperedges, both segments are displayed together only when hovering over the middle node.").
 
 attr(dialog_text(help),class,("p-2";"text-secondary";"text-start";"lh-base")).
 
@@ -351,7 +490,10 @@ attr(dialog_text(help),class,("p-2";"text-secondary";"text-start";"lh-base")).
 % GLOBAL BUTTON STYLING
 % ============================================================
 
-attr(E,class,("rounded-3";"btn-sm")) :- elem(E,button,_).
+attr(E,class,("rounded-3";"btn-sm")) :-
+    elem(E,button,_).
 
 % GLOBAL LABEL STYLING
-attr(E,class,"m-0") :- elem(E,label,_).
+
+attr(E,class,"m-0") :-
+    elem(E,label,_).
