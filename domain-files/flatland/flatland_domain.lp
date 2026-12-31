@@ -12,6 +12,9 @@
 % Domain configuration
 active_domain(flatland).
 
+% Download in the actual Flatland format: actual_format(ButtonLabel,ShowProgram,FileName).
+actual_format("Download Flatland format","#show start/4. #show end/3. #show speed/2. #show cell/2.","actual_flatland_instance.lp").
+
 % Type Declaration
 object_type(track).
 object_type(train).

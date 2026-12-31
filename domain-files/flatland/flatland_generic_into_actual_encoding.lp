@@ -25,4 +25,4 @@ cell(N,Tr):-object(track(Tr),track),position(N,cell,track(Tr)).
 
 
 
-\
+
