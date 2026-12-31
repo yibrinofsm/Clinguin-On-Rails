@@ -215,11 +215,21 @@ attr(node_box(Row,Col),"isolation","isolate") :- node((Row,Col)).
 
 directed_edge(A,B) :- edge(A,B).
 
-edge_endpoint(A) :- edge(A,_).
-edge_endpoint(B) :- edge(_,B).
+% The two segments of a hyperedge are ordinary directed edges.
+#defined hyperedge/3.
+
+grid_hyperedge(N1,N,N2) :-
+    hyperedge(N1,N,N2),
+    node(N1), node(N), node(N2).
+
+directed_edge(N1,N) :- grid_hyperedge(N1,N,_).
+directed_edge(N,N2) :- grid_hyperedge(_,N,N2).
+
+edge_endpoint(A) :- directed_edge(A,_).
+edge_endpoint(B) :- directed_edge(_,B).
 
 % ============================================================
-% SHARED ANCHORS FOR PLAIN EDGES ONLY
+% ANCHORS OF THE EDGE LINES
 % ============================================================
 
 elem(edge_anchor(R,C),container,node_box(R,C)) :-
@@ -267,7 +277,7 @@ attr(edge_anchor(R,C),"pointer-events","none") :-
     node((R,C)).
 
 % ============================================================
-% PLAIN EDGE LINES
+% EDGE LINES
 % ============================================================
 
 elem(grid_directed_edge(A,B),line,w) :-
@@ -306,7 +316,7 @@ attr(grid_directed_edge(A,B),"pointer-events","none") :-
     directed_edge(A,B).
 
 % ============================================================
-% PLAIN EDGE COLORS
+% EDGE COLORS BY DIRECTION
 % ============================================================
 
 edge_color((R1,C1),(R2,C2),"#2563eb") :-
@@ -329,371 +339,143 @@ edge_color((R1,C1),(R2,C2),"#9333ea") :-
     C1=C2,
     R2<R1.
 
-% Edges are visible with their normal colors when Show all edges is on.
-attr(grid_directed_edge(A,B),color,Color) :-
-    directed_edge(A,B),
-    show_edges(on),
-    edge_color(A,B,Color).
-
-attr(grid_directed_edge(A,B),endPlugColor,Color) :-
-    directed_edge(A,B),
-    show_edges(on),
-    edge_color(A,B,Color).
-
-% Otherwise, edges start transparent and can be revealed by hover.
-attr(grid_directed_edge(A,B),color,"rgba(0,0,0,0)") :-
-    directed_edge(A,B),
-    show_edges(off).
-
-attr(grid_directed_edge(A,B),endPlugColor,"rgba(0,0,0,0)") :-
-    directed_edge(A,B),
-    show_edges(off).
-
 % ============================================================
-% SHOW OUTGOING PLAIN EDGES ON HOVER
-% ============================================================
-
-when(node_box(R,C),mouseenter,update,
-     (grid_directed_edge((R,C),B),color,Color)) :-
-    show_edges(off),
-    edge_hover(on),
-    directed_edge((R,C),B),
-    edge_color((R,C),B,Color).
-
-when(node_box(R,C),mouseenter,update,
-     (grid_directed_edge((R,C),B),endPlugColor,Color)) :-
-    show_edges(off),
-    edge_hover(on),
-    directed_edge((R,C),B),
-    edge_color((R,C),B,Color).
-
-% ============================================================
-% SHOW INCOMING PLAIN EDGES ON HOVER
-% ============================================================
-
-when(node_box(R,C),mouseenter,update,
-     (grid_directed_edge(A,(R,C)),color,Color)) :-
-    show_edges(off),
-    edge_hover(on),
-    directed_edge(A,(R,C)),
-    edge_color(A,(R,C),Color).
-
-when(node_box(R,C),mouseenter,update,
-     (grid_directed_edge(A,(R,C)),endPlugColor,Color)) :-
-    show_edges(off),
-    edge_hover(on),
-    directed_edge(A,(R,C)),
-    edge_color(A,(R,C),Color).
-
-% ============================================================
-% HIDE OUTGOING PLAIN EDGES ON MOUSELEAVE
-% ============================================================
-
-when(node_box(R,C),mouseleave,update,
-     (grid_directed_edge((R,C),B),color,"rgba(0,0,0,0)")) :-
-    show_edges(off),
-    edge_hover(on),
-    directed_edge((R,C),B).
-
-when(node_box(R,C),mouseleave,update,
-     (grid_directed_edge((R,C),B),endPlugColor,"rgba(0,0,0,0)")) :-
-    show_edges(off),
-    edge_hover(on),
-    directed_edge((R,C),B).
-
-% ============================================================
-% HIDE INCOMING PLAIN EDGES ON MOUSELEAVE
-% ============================================================
-
-when(node_box(R,C),mouseleave,update,
-     (grid_directed_edge(A,(R,C)),color,"rgba(0,0,0,0)")) :-
-    show_edges(off),
-    edge_hover(on),
-    directed_edge(A,(R,C)).
-
-when(node_box(R,C),mouseleave,update,
-     (grid_directed_edge(A,(R,C)),endPlugColor,"rgba(0,0,0,0)")) :-
-    show_edges(off),
-    edge_hover(on),
-    directed_edge(A,(R,C)).
-
-% ============================================================
-% HYPEREDGE COLORS
-% ============================================================
-
-hyperedge_palette(0,"#2563eb").
-hyperedge_palette(1,"#16a34a").
-hyperedge_palette(2,"#ea580c").
-hyperedge_palette(3,"#9333ea").
-hyperedge_palette(4,"#db2777").
-hyperedge_palette(5,"#ca8a04").
-hyperedge_palette(6,"#0891b2").
-hyperedge_palette(7,"#65a30d").
-hyperedge_palette(8,"#4f46e5").
-hyperedge_palette(9,"#0f766e").
-hyperedge_palette(10,"#be123c").
-
-% ============================================================
-% SAFE HYPEREDGE INDEXING
+% HYPEREDGES REPRESENTED BY THE EDGE LINES
 % ============================================================
 %
-% The rank is calculated directly with a grounded aggregate.
-% No auxiliary comparison predicate is required.
+% A hyperedge (N1,N,N2) has no lines of its own. It is shown by
+% coloring its two segments, the edges N1 -> N and N -> N2, with
+% the same color.
 %
-% Hyperedges are grouped by their middle node.
-% Within each group, they are ordered by predecessor and successor.
-% The first hyperedge in each group receives index 0.
+% One edge can be a segment of several hyperedges, for example at a
+% switch. Since a line has only one color, all hyperedges that share
+% a segment form a group, and a group has one color.
 
-hyperedge_index(N1,N,N2,I) :-
-    hyperedge(N1,N,N2),
-    I = #count {
-        N1A,N2A :
-            hyperedge(N1A,N,N2A),
-            N1A < N1;
-        N1A,N2A :
-            hyperedge(N1A,N,N2A),
-            N1A = N1,
-            N2A < N2
-    }.
+hyperedge_palette(0,"#db2777").
+hyperedge_palette(1,"#0891b2").
+hyperedge_palette(2,"#ca8a04").
+hyperedge_palette(3,"#4f46e5").
+hyperedge_palette(4,"#65a30d").
+hyperedge_palette(5,"#be123c").
+hyperedge_palette(6,"#0f766e").
+hyperedge_palette(7,"#2563eb").
+hyperedge_palette(8,"#ea580c").
+hyperedge_palette(9,"#9333ea").
+hyperedge_palette(10,"#16a34a").
 
-% Each middle-node group has its own sequence of colors.
-% Both segments of the same hyperedge receive the same color.
+% ------------------------------------------------------------
+% Groups of hyperedges with the same middle node N
+% ------------------------------------------------------------
 
-hyperedge_color(N1,N,N2,Color) :-
-    hyperedge_index(N1,N,N2,I),
-    PI = I\11,
-    hyperedge_palette(PI,Color).
+% Two incoming edges belong together if they lead to the same outgoing edge.
+hyperedge_same_group(N,A1,A2) :-
+    grid_hyperedge(A1,N,B),
+    grid_hyperedge(A2,N,B).
 
-% ============================================================
-% UNIQUE HYPEREDGE ANCHORS
-% ============================================================
-%
-% Both segments of one hyperedge use the same offset.
-% Different hyperedges with the same middle node get different offsets.
+hyperedge_same_group(N,A1,A3) :-
+    hyperedge_same_group(N,A1,A2),
+    hyperedge_same_group(N,A2,A3).
 
-hyperedge_offset(N1,N,N2,Offset) :-
-    hyperedge_index(N1,N,N2,I),
-    Offset = (I-5)*2.
+% A group is identified by its smallest predecessor G.
+hyperedge_group(N,A,G) :-
+    grid_hyperedge(A,N,_),
+    G=#min{A2:hyperedge_same_group(N,A,A2)}.
 
-elem(hyperedge_anchor(N1,N,N2,Node),container,node_box(R,C)) :-
-    hyperedge(N1,N,N2),
-    Node=(R,C),
-    node((R,C)).
+% group_segment(N,G,A,B): the edge A -> B is a segment of group G at N.
+group_segment(N,G,A,N) :- hyperedge_group(N,A,G).
+group_segment(N,G,N,B) :- hyperedge_group(N,A,G), grid_hyperedge(A,N,B).
 
-attr(hyperedge_anchor(N1,N,N2,Node),grid_row,0) :-
-    hyperedge(N1,N,N2),
-    Node=(R,C),
-    node((R,C)).
+% Colors used while hovering over the middle node N.
+hover_hyperedge_color(N,A,B,Color) :-
+    group_segment(N,G,A,B),
+    I=#count{G2:hyperedge_group(N,_,G2),G2<G},
+    hyperedge_palette(I\11,Color).
 
-attr(hyperedge_anchor(N1,N,N2,Node),grid_column,0) :-
-    hyperedge(N1,N,N2),
-    Node=(R,C),
-    node((R,C)).
+% ------------------------------------------------------------
+% Groups across the whole grid, used by Show all hyperedges
+% ------------------------------------------------------------
 
-attr(hyperedge_anchor(N1,N,N2,Node),class,("p-0";"m-0";"pe-none")) :-
-    hyperedge(N1,N,N2),
-    Node=(R,C),
-    node((R,C)).
-
-attr(hyperedge_anchor(N1,N,N2,Node),"width","1px") :-
-    hyperedge(N1,N,N2),
-    Node=(R,C),
-    node((R,C)).
-
-attr(hyperedge_anchor(N1,N,N2,Node),"height","1px") :-
-    hyperedge(N1,N,N2),
-    Node=(R,C),
-    node((R,C)).
-
-attr(hyperedge_anchor(N1,N,N2,Node),"min-width","0") :-
-    hyperedge(N1,N,N2),
-    Node=(R,C),
-    node((R,C)).
-
-attr(hyperedge_anchor(N1,N,N2,Node),"min-height","0") :-
-    hyperedge(N1,N,N2),
-    Node=(R,C),
-    node((R,C)).
-
-attr(hyperedge_anchor(N1,N,N2,Node),"align-self","center") :-
-    hyperedge(N1,N,N2),
-    Node=(R,C),
-    node((R,C)).
-
-attr(hyperedge_anchor(N1,N,N2,Node),"justify-self","center") :-
-    hyperedge(N1,N,N2),
-    Node=(R,C),
-    node((R,C)).
-
-attr(hyperedge_anchor(N1,N,N2,Node),"position","relative") :-
-    hyperedge(N1,N,N2),
-    Node=(R,C),
-    node((R,C)).
-
-attr(hyperedge_anchor(N1,N,N2,Node),"left",@concat(Offset,"px")) :-
-    hyperedge(N1,N,N2),
-    Node=(R,C),
-    node((R,C)),
-    hyperedge_offset(N1,N,N2,Offset).
-
-attr(hyperedge_anchor(N1,N,N2,Node),"pointer-events","none") :-
-    hyperedge(N1,N,N2),
-    Node=(R,C),
-    node((R,C)).
-
-% ============================================================
-% HYPEREDGE SEGMENT LINES
-% ============================================================
-
-elem(grid_hyperedge_seg(N1,N,N2,1),line,w) :-
-    hyperedge(N1,N,N2).
-
-elem(grid_hyperedge_seg(N1,N,N2,2),line,w) :-
-    hyperedge(N1,N,N2).
-
-% SEGMENT 1: N1 -> N
-
-attr(grid_hyperedge_seg(N1,N,N2,1),start,
-     hyperedge_anchor(N1,N,N2,N1)) :-
-    hyperedge(N1,N,N2).
-
-attr(grid_hyperedge_seg(N1,N,N2,1),end,
-     hyperedge_anchor(N1,N,N2,N)) :-
-    hyperedge(N1,N,N2).
-
-% SEGMENT 2: N -> N2
-
-attr(grid_hyperedge_seg(N1,N,N2,2),start,
-     hyperedge_anchor(N1,N,N2,N)) :-
-    hyperedge(N1,N,N2).
-
-attr(grid_hyperedge_seg(N1,N,N2,2),end,
-     hyperedge_anchor(N1,N,N2,N2)) :-
-    hyperedge(N1,N,N2).
-
-% ============================================================
-% HYPEREDGE LINE APPEARANCE
-% ============================================================
-
-attr(grid_hyperedge_seg(N1,N,N2,K),path,"fluid") :-
-    hyperedge(N1,N,N2),
-    K=(1;2).
-
-attr(grid_hyperedge_seg(N1,N,N2,K),size,1) :-
-    hyperedge(N1,N,N2),
-    K=(1;2).
-
-attr(grid_hyperedge_seg(N1,N,N2,K),startPlug,"behind") :-
-    hyperedge(N1,N,N2),
-    K=(1;2).
-
-attr(grid_hyperedge_seg(N1,N,N2,K),endPlug,"arrow1") :-
-    hyperedge(N1,N,N2),
-    K=(1;2).
-
-attr(grid_hyperedge_seg(N1,N,N2,K),endPlugSize,1) :-
-    hyperedge(N1,N,N2),
-    K=(1;2).
-
-attr(grid_hyperedge_seg(N1,N,N2,K),outline,false) :-
-    hyperedge(N1,N,N2),
-    K=(1;2).
-
-attr(grid_hyperedge_seg(N1,N,N2,K),dropShadow,false) :-
-    hyperedge(N1,N,N2),
-    K=(1;2).
-
-attr(grid_hyperedge_seg(N1,N,N2,K),"pointer-events","none") :-
-    hyperedge(N1,N,N2),
-    K=(1;2).
-
-% ============================================================
-% HYPEREDGE VISIBILITY: SHOW ALL
-% ============================================================
-%
-% When Show all hyperedges is enabled, both segments are visible
-% using the same color, regardless of hover state.
-
-attr(grid_hyperedge_seg(N1,N,N2,K),color,Color) :-
-    hyperedge(N1,N,N2),
-    K=(1;2),
+% Groups at neighboring nodes are linked if they share an edge.
+linked_groups((N1,G1),(N2,G2)) :-
     show_hyperedges(on),
-    hyperedge_color(N1,N,N2,Color).
+    group_segment(N1,G1,A,B),
+    group_segment(N2,G2,A,B).
 
-attr(grid_hyperedge_seg(N1,N,N2,K),endPlugColor,Color) :-
-    hyperedge(N1,N,N2),
-    K=(1;2),
+connected_groups(X,Y) :-
+    linked_groups(X,Y).
+
+connected_groups(X,Z) :-
+    connected_groups(X,Y),
+    linked_groups(Y,Z).
+
+grid_group((N,G),Root) :-
     show_hyperedges(on),
-    hyperedge_color(N1,N,N2,Color).
+    hyperedge_group(N,_,G),
+    Root=#min{X:connected_groups((N,G),X)}.
 
-% When Show all hyperedges is disabled, they start transparent.
-
-attr(grid_hyperedge_seg(N1,N,N2,K),color,"rgba(0,0,0,0)") :-
-    hyperedge(N1,N,N2),
-    K=(1;2),
-    show_hyperedges(off).
-
-attr(grid_hyperedge_seg(N1,N,N2,K),endPlugColor,"rgba(0,0,0,0)") :-
-    hyperedge(N1,N,N2),
-    K=(1;2),
-    show_hyperedges(off).
+all_hyperedges_color(A,B,Color) :-
+    group_segment(N,G,A,B),
+    grid_group((N,G),Root),
+    I=#count{R:grid_group(_,R),R<Root},
+    hyperedge_palette(I\11,Color).
 
 % ============================================================
-% SHOW BOTH SEGMENTS WHEN HOVERING OVER THE MIDDLE NODE
-% ============================================================
-%
-% Only hyperedges whose second argument equals the hovered node
-% are displayed. Hovering over N1 or N2 does not reveal them.
-%
-% This behavior is active only when:
-%   - Show all hyperedges is off.
-%   - Hyperedge hover is on.
-
-when(node_box(R,C),mouseenter,update,
-     (grid_hyperedge_seg(N1,(R,C),N2,1),color,Color)) :-
-    show_hyperedges(off),
-    hyperedge_hover(on),
-    hyperedge(N1,(R,C),N2),
-    hyperedge_color(N1,(R,C),N2,Color).
-
-when(node_box(R,C),mouseenter,update,
-     (grid_hyperedge_seg(N1,(R,C),N2,1),endPlugColor,Color)) :-
-    show_hyperedges(off),
-    hyperedge_hover(on),
-    hyperedge(N1,(R,C),N2),
-    hyperedge_color(N1,(R,C),N2,Color).
-
-when(node_box(R,C),mouseenter,update,
-     (grid_hyperedge_seg(N1,(R,C),N2,2),color,Color)) :-
-    show_hyperedges(off),
-    hyperedge_hover(on),
-    hyperedge(N1,(R,C),N2),
-    hyperedge_color(N1,(R,C),N2,Color).
-
-when(node_box(R,C),mouseenter,update,
-     (grid_hyperedge_seg(N1,(R,C),N2,2),endPlugColor,Color)) :-
-    show_hyperedges(off),
-    hyperedge_hover(on),
-    hyperedge(N1,(R,C),N2),
-    hyperedge_color(N1,(R,C),N2,Color).
-
-% ============================================================
-% HIDE BOTH SEGMENTS WHEN LEAVING THE MIDDLE NODE
+% COLOR WITHOUT HOVER
 % ============================================================
 
+% Show all hyperedges has priority over Show all edges.
+visible_edge_color(A,B,Color) :-
+    directed_edge(A,B),
+    all_hyperedges_color(A,B,Color).
+
+visible_edge_color(A,B,Color) :-
+    show_edges(on),
+    edge_color(A,B,Color),
+    not all_hyperedges_color(A,B,_).
+
+normal_edge_color(A,B,Color) :-
+    visible_edge_color(A,B,Color).
+
+% All other edges are transparent and can be revealed by hover.
+normal_edge_color(A,B,"rgba(0,0,0,0)") :-
+    directed_edge(A,B),
+    not visible_edge_color(A,B,_).
+
+attr(grid_directed_edge(A,B),(color;endPlugColor),Color) :-
+    normal_edge_color(A,B,Color).
+
+% ============================================================
+% COLOR WHILE HOVERING OVER A NODE
+% ============================================================
+
+% Hyperedge hover: color the hyperedges whose middle node is N.
+hover_edge_color(N,A,B,Color) :-
+    show_hyperedges(off),
+    hyperedge_hover(on),
+    hover_hyperedge_color(N,A,B,Color).
+
+% Edge hover: reveal the remaining incoming and outgoing edges of N.
+hover_edge_color(N,A,B,Color) :-
+    edge_hover(on),
+    edge_color(A,B,Color),
+    N=(A;B),
+    not visible_edge_color(A,B,_),
+    not hover_hyperedge_active(N,A,B).
+
+hover_hyperedge_active(N,A,B) :-
+    show_hyperedges(off),
+    hyperedge_hover(on),
+    group_segment(N,_,A,B).
+
+when(node_box(R,C),mouseenter,update,
+     (grid_directed_edge(A,B),(color;endPlugColor),Color)) :-
+    hover_edge_color((R,C),A,B,Color).
+
+% Restore the color without hover when leaving the node.
 when(node_box(R,C),mouseleave,update,
-     (grid_hyperedge_seg(N1,(R,C),N2,K),color,"rgba(0,0,0,0)")) :-
-    show_hyperedges(off),
-    hyperedge_hover(on),
-    hyperedge(N1,(R,C),N2),
-    K=(1;2).
-
-when(node_box(R,C),mouseleave,update,
-     (grid_hyperedge_seg(N1,(R,C),N2,K),endPlugColor,"rgba(0,0,0,0)")) :-
-    show_hyperedges(off),
-    hyperedge_hover(on),
-    hyperedge(N1,(R,C),N2),
-    K=(1;2).
+     (grid_directed_edge(A,B),(color;endPlugColor),Color)) :-
+    hover_edge_color((R,C),A,B,_),
+    normal_edge_color(A,B,Color).
 
 % ============================================================
 % NODE HOVER HIGHLIGHT

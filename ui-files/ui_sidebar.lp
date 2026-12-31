@@ -1287,17 +1287,13 @@ attr(inspector_placement_error_text(O,T,Key),class,
 % ============================================================
 
 % Restore a still-valid rejected attempt after a server response.
-when(w,load,context,
-    (rejected_role_placement,(O,R,N))) :-
-    rejected_role_placement_conflict(O,R,N,_).
+when(w,load,context,(rejected_role_placement,(O,R,N))) :-rejected_role_placement_conflict(O,R,N,_).
 
 % Clear the previous attempted-placement error when starting
 % another placement selection.
 % Existing duplicate positions remain diagnosed from position/3.
 
-when(object_select(O,T),click,context,
-    (rejected_role_placement,none)) :-
-    complete(O,T).
+when(object_select(O,T),click,context,(rejected_role_placement,none)) :-complete(O,T).
 
 when(placement_role_button(O,R),click,context,
     (rejected_role_placement,none)) :-
@@ -1310,4 +1306,3 @@ when(unselect_placement(O,T),click,context,
 when(w,load,context,(object_selected,O)) :- _clinguin_context(object_selected,O),complete(O,_).
 when(w,load,context,(selected_role_for_placement,R)) :- _clinguin_context(object_selected,O),_clinguin_context(selected_role_for_placement,R),complete(O,T),type_role(T,R),image(O,R,_).
 % elem(b1, button, w). elem(b2, button, w). elem(l, line, w). attr(l, start, b1). attr(l, end, b2). elem(b1, color, @color(blue)).
-
