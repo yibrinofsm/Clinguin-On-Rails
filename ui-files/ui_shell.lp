@@ -23,11 +23,28 @@ attr(next_solution_button,class,("btn-outline-primary";"px-2";"btn-sm")).
 when(next_solution_button,click,call,next_solution(optN)).
 
 elem(download_button,button,menu_bar).
-attr(download_button,order,3).
+attr(download_button,order,2).
 attr(download_button,label,"Download").
 attr(download_button,icon,"fa-download").
 attr(download_button,class,("btn-outline-success";"px-2";"btn-sm")).
 when(download_button,click,call,download("#show position/3. #show node/1. #show property/3. #show object/2.","generic_flatland_instance.lp")).
+
+% Download in the domain's own format.
+% Shown only if the domain declares actual_format(ButtonLabel,ShowProgram,FileName).
+#defined actual_format/3.
+#defined actual_format_incomplete/1.
+
+elem(download_actual_button,button,menu_bar) :- actual_format(_,_,_).
+attr(download_actual_button,order,3) :- actual_format(_,_,_).
+attr(download_actual_button,label,Label) :- actual_format(Label,_,_).
+attr(download_actual_button,icon,"fa-file-export") :- actual_format(_,_,_).
+attr(download_actual_button,class,("btn-outline-success";"px-2";"btn-sm")) :- actual_format(_,_,_).
+when(download_actual_button,click,call,download(Show,File)) :- actual_format(_,Show,File), not actual_format_incomplete(_).
+
+% Do not write a file while an object would be missing from it.
+notification_event(download_actual_button,click,error,"Download not possible",
+    @concat("Object ",O," is incomplete. It needs a start and an end position and all required properties.")) :-
+    actual_format(_,_,_), O=#min{X:actual_format_incomplete(X)}, actual_format_incomplete(O).
 
 elem(restart_button,button,menu_bar).
 attr(restart_button,order,4).

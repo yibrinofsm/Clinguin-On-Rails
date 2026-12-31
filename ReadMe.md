@@ -255,6 +255,17 @@ clinguin client-server \
   --ui-files ui-files/ui_presentation.lp
 ```
 
+## Downloading an Instance
+
+The menu bar offers two downloads. Each file is saved in the directory from which `clinguin` was started, and an existing file with the same name is overwritten.
+
+| Button | File | Content |
+| --- | --- | --- |
+| **Download** | `generic_flatland_instance.lp` | The generic facts: `object/2`, `property/3`, `node/1`, `position/3`. |
+| **Download Flatland format** | `actual_flatland_instance.lp` | The actual Flatland facts: `start/4`, `end/3`, `speed/2`, `cell/2`. |
+
+The second button appears only for a domain that declares `actual_format(ButtonLabel,ShowProgram,FileName)`. Currently, this is the Flatland domain. If a train is incomplete, the interface names it and writes no file.
+
 ## References
 
 - [ASP-driven User-interaction with Clinguin](https://arxiv.org/abs/2502.09222)
