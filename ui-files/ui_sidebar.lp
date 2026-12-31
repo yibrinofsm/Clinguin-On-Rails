@@ -630,7 +630,7 @@ when(save(add_object),click,context,(notice_level,success)).
 when(save(add_object),click,context,(notice_title,"Object created")).
 when(save(add_object),click,context,(notice_message,@concat("Object ",_context_value(new_object_name),", of type ",_context_value(new_object_type),", was created successfully."))).
 when(save(add_object),click,call,add_atom(object_type(_context_value(new_object_type)))).
-when(save(add_object),click,call,add_atom(object(_context_value(new_object_name),_context_value(new_object_type)))).
+when(save(add_object),click,call,add_atom(object(_context_value(new_object_name,const),_context_value(new_object_type,const)))).
 
 
 
