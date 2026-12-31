@@ -5,5 +5,3 @@ d(C,C',D) :- connected(C,D,C').
 p(C,C',D) :- connected(C,D',C'), cell(C,T), transition(T,(D,D')).
 
 
-% Hyper Edges
-hyperedge(C,C',C'') :- connected(C,D,C'), connected(C',D',C''), cell(C',T), transition(T,(D,D')).
