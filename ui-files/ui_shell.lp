@@ -61,28 +61,38 @@ attr(help_button,class,("btn-outline-primary";"px-2";"btn-sm")).
 when(help_button,click,update,(dialog(help),visibility,shown)).
 
 % ============================================================
-% GRAPH DISPLAY CONTEXT
+% GRAPH DISPLAY STATE
 % ============================================================
+%
+% Two settings control the four graph buttons. Each setting has one
+% value, so two buttons of the same setting are never on together:
+%
+%   graph_show   edges, hyperedges, or none   (default: none)
+%   graph_hover  edges, hyperedges, or none   (default: edges)
 
-% All edges are hidden by default.
-show_edges(on) :- _clinguin_context(show_edges,on).
-show_edges(off) :- _clinguin_context(show_edges,off).
-show_edges(off) :- not _clinguin_context(show_edges,_).
+graph_setting(graph_show,none).
+graph_setting(graph_hover,edges).
 
-% All hyperedges are hidden by default.
-show_hyperedges(on) :- _clinguin_context(show_hyperedges,on).
-show_hyperedges(off) :- _clinguin_context(show_hyperedges,off).
-show_hyperedges(off) :- not _clinguin_context(show_hyperedges,_).
+graph_state(S,V) :- graph_setting(S,_), _clinguin_context(S,V).
+graph_state(S,V) :- graph_setting(S,V), not _clinguin_context(S,_).
 
-% Edge hover is enabled by default.
-edge_hover(on) :- not _clinguin_context(edge_hover,off).
-edge_hover(on) :- _clinguin_context(edge_hover,on).
-edge_hover(off) :- _clinguin_context(edge_hover,off).
+% Clinguin clears the context after every call to the server. Every
+% element that makes a call therefore sends the current settings again.
+% A graph button sends its new value for its own setting instead.
+when(E,Event,context,(S,V)) :-
+    when(E,Event,call,_),
+    graph_state(S,V),
+    not graph_button_element(E,S).
 
-% Hyperedge hover is enabled by default.
-hyperedge_hover(on) :- not _clinguin_context(hyperedge_hover,off).
-hyperedge_hover(on) :- _clinguin_context(hyperedge_hover,on).
-hyperedge_hover(off) :- _clinguin_context(hyperedge_hover,off).
+% Predicates used by ui_layout.lp to draw the edges.
+show_edges(on)       :- graph_state(graph_show,edges).
+show_edges(off)      :- not show_edges(on).
+show_hyperedges(on)  :- graph_state(graph_show,hyperedges).
+show_hyperedges(off) :- not show_hyperedges(on).
+edge_hover(on)       :- graph_state(graph_hover,edges).
+edge_hover(off)      :- not edge_hover(on).
+hyperedge_hover(on)  :- graph_state(graph_hover,hyperedges).
+hyperedge_hover(off) :- not hyperedge_hover(on).
 
 % ============================================================
 % ACTIVE DOMAIN CONTAINER
@@ -192,226 +202,111 @@ elem(graph_controls(D),container,active_domain_card(D)) :- active_domain(D).
 attr(graph_controls(D),order,3) :- active_domain(D).
 attr(graph_controls(D),child_layout,flex) :- active_domain(D).
 attr(graph_controls(D),flex_direction,row) :- active_domain(D).
-attr(graph_controls(D),class,("d-flex";"flex-row";"flex-wrap";"align-items-center";"gap-2";"w-100";"pt-1";"mt-1";"border-top")) :- active_domain(D).
-
-elem(graph_controls_header(D),container,graph_controls(D)) :- active_domain(D).
-attr(graph_controls_header(D),order,1) :- active_domain(D).
-attr(graph_controls_header(D),flex_direction,row) :- active_domain(D).
-attr(graph_controls_header(D),class,("d-flex";"flex-row";"align-items-center";"gap-1";"me-1")) :- active_domain(D).
-
-% FIX: Bind D through active_domain(D) in every header rule.
-
-elem(graph_controls_icon(D),icon,graph_controls_header(D)) :-
-    active_domain(D).
-
-attr(graph_controls_icon(D),order,1) :-
-    active_domain(D).
-
-attr(graph_controls_icon(D),icon,"fa-diagram-project") :-
-    active_domain(D).
-
-attr(graph_controls_icon(D),class,"text-secondary") :-
-    active_domain(D).
-
-attr(graph_controls_icon(D),"font-size","11px") :-
-    active_domain(D).
-
-elem(graph_controls_label(D),label,graph_controls_header(D)) :-
-    active_domain(D).
-
-attr(graph_controls_label(D),order,2) :-
-    active_domain(D).
-
-attr(graph_controls_label(D),label,"GRAPH") :-
-    active_domain(D).
-
-attr(graph_controls_label(D),class,("fw-bold";"text-secondary";"m-0";"text-nowrap")) :-
-    active_domain(D).
-
-attr(graph_controls_label(D),"font-size","8px") :-
-    active_domain(D).
-
-attr(graph_controls_label(D),"letter-spacing","0.06em") :-
-    active_domain(D).
-
-% ============================================================
-% SHOW / HIDE ALL EDGES
-% ============================================================
-
-elem(edges_toggle_button(D),button,graph_controls(D)) :- active_domain(D).
-attr(edges_toggle_button(D),order,2) :- active_domain(D).
-
-attr(edges_toggle_button(D),label,"Show all edges") :-
-    active_domain(D), show_edges(off).
-
-attr(edges_toggle_button(D),label,"Hide all edges") :-
-    active_domain(D), show_edges(on).
-
-attr(edges_toggle_button(D),icon,"fa-arrow-right") :-
-    active_domain(D).
-
-attr(edges_toggle_button(D),class,("btn-primary";"text-white";"px-2";"btn-sm")) :-
-    active_domain(D), show_edges(on).
-
-attr(edges_toggle_button(D),class,("btn-outline-primary";"px-2";"btn-sm")) :-
-    active_domain(D), show_edges(off).
-
-when(edges_toggle_button(D),click,context,(show_edges,on)) :-
-    active_domain(D), show_edges(off).
-
-when(edges_toggle_button(D),click,context,(show_edges,off)) :-
-    active_domain(D), show_edges(on).
-
-when(edges_toggle_button(D),click,call,get) :-
-    active_domain(D).
-
-% ============================================================
-% SHOW / HIDE ALL HYPEREDGES
-% ============================================================
-
-elem(hyperedges_toggle_button(D),button,graph_controls(D)) :-
-    active_domain(D).
-
-attr(hyperedges_toggle_button(D),order,3) :-
-    active_domain(D).
-
-attr(hyperedges_toggle_button(D),label,"Show all hyperedges") :-
-    active_domain(D), show_hyperedges(off).
-
-attr(hyperedges_toggle_button(D),label,"Hide all hyperedges") :-
-    active_domain(D), show_hyperedges(on).
-
-attr(hyperedges_toggle_button(D),icon,"fa-code-branch") :-
-    active_domain(D).
-
-attr(hyperedges_toggle_button(D),class,("btn-info";"text-white";"px-2";"btn-sm")) :-
-    active_domain(D), show_hyperedges(on).
-
-attr(hyperedges_toggle_button(D),class,("btn-outline-info";"px-2";"btn-sm")) :-
-    active_domain(D), show_hyperedges(off).
-
-when(hyperedges_toggle_button(D),click,context,(show_hyperedges,on)) :-
-    active_domain(D), show_hyperedges(off).
-
-when(hyperedges_toggle_button(D),click,context,(show_hyperedges,off)) :-
-    active_domain(D), show_hyperedges(on).
-
-when(hyperedges_toggle_button(D),click,call,get) :-
-    active_domain(D).
-
-% ============================================================
-% EDGE HOVER ON / OFF
-% ============================================================
-
-elem(edge_hover_toggle(D),button,graph_controls(D)) :-
-    active_domain(D).
-
-attr(edge_hover_toggle(D),order,4) :-
-    active_domain(D).
-
-attr(edge_hover_toggle(D),label,"Edge hover on") :-
-    active_domain(D), edge_hover(on).
-
-attr(edge_hover_toggle(D),label,"Edge hover off") :-
-    active_domain(D), edge_hover(off).
-
-attr(edge_hover_toggle(D),icon,"fa-computer-mouse") :-
-    active_domain(D).
-
-attr(edge_hover_toggle(D),class,("btn-success";"text-white";"px-2";"btn-sm")) :-
-    active_domain(D), edge_hover(on).
-
-attr(edge_hover_toggle(D),class,("btn-outline-secondary";"px-2";"btn-sm")) :-
-    active_domain(D), edge_hover(off).
-
-when(edge_hover_toggle(D),click,context,(edge_hover,off)) :-
-    active_domain(D), edge_hover(on).
-
-when(edge_hover_toggle(D),click,context,(edge_hover,on)) :-
-    active_domain(D), edge_hover(off).
-
-when(edge_hover_toggle(D),click,call,get) :-
-    active_domain(D).
-
-% ============================================================
-% HYPEREDGE HOVER ON / OFF
-% ============================================================
-
-elem(hyperedge_hover_toggle(D),button,graph_controls(D)) :-
-    active_domain(D).
-
-attr(hyperedge_hover_toggle(D),order,5) :-
-    active_domain(D).
-
-attr(hyperedge_hover_toggle(D),label,"Hyperedge hover on") :-
-    active_domain(D), hyperedge_hover(on).
-
-attr(hyperedge_hover_toggle(D),label,"Hyperedge hover off") :-
-    active_domain(D), hyperedge_hover(off).
-
-attr(hyperedge_hover_toggle(D),icon,"fa-computer-mouse") :-
-    active_domain(D).
-
-attr(hyperedge_hover_toggle(D),class,("btn-success";"text-white";"px-2";"btn-sm")) :-
-    active_domain(D), hyperedge_hover(on).
-
-attr(hyperedge_hover_toggle(D),class,("btn-outline-secondary";"px-2";"btn-sm")) :-
-    active_domain(D), hyperedge_hover(off).
-
-when(hyperedge_hover_toggle(D),click,context,(hyperedge_hover,off)) :-
-    active_domain(D), hyperedge_hover(on).
-
-when(hyperedge_hover_toggle(D),click,context,(hyperedge_hover,on)) :-
-    active_domain(D), hyperedge_hover(off).
-
-when(hyperedge_hover_toggle(D),click,call,get) :-
-    active_domain(D).
-
-% ============================================================
-% HOVER INSTRUCTION
-% ============================================================
-
-elem(graph_hover_info(D),container,graph_controls(D)) :-
-    active_domain(D).
-
-attr(graph_hover_info(D),order,6) :-
-    active_domain(D).
-
-attr(graph_hover_info(D),flex_direction,row) :-
-    active_domain(D).
-
-attr(graph_hover_info(D),class,("d-flex";"flex-row";"align-items-center";"gap-1";"ms-auto")) :-
-    active_domain(D).
-
-elem(graph_hover_icon(D),icon,graph_hover_info(D)) :-
-    active_domain(D).
-
-attr(graph_hover_icon(D),order,1) :-
-    active_domain(D).
-
-attr(graph_hover_icon(D),icon,"fa-circle-info") :-
-    active_domain(D).
-
-attr(graph_hover_icon(D),class,"text-secondary") :-
-    active_domain(D).
-
-attr(graph_hover_icon(D),"font-size","9px") :-
-    active_domain(D).
-
-elem(graph_hover_label(D),label,graph_hover_info(D)) :-
-    active_domain(D).
-
-attr(graph_hover_label(D),order,2) :-
-    active_domain(D).
-
-attr(graph_hover_label(D),label,"Hover a cell to inspect its connections") :-
-    active_domain(D).
-
-attr(graph_hover_label(D),class,("text-secondary";"m-0")) :-
-    active_domain(D).
-
-attr(graph_hover_label(D),"font-size","9px") :-
-    active_domain(D).
+attr(graph_controls(D),class,("d-flex";"flex-row";"flex-wrap";"align-items-center";"gap-3";"w-100";"pt-2";"mt-1";"border-top")) :- active_domain(D).
+
+% ------------------------------------------------------------
+% Button groups: one group for each setting
+% ------------------------------------------------------------
+
+% graph_group(Setting,Order,Title).
+graph_group(graph_show,1,"Always show").
+graph_group(graph_hover,2,"Show on hover").
+
+elem(graph_group(D,S),container,graph_controls(D)) :- active_domain(D), graph_group(S,_,_).
+attr(graph_group(D,S),order,O) :- active_domain(D), graph_group(S,O,_).
+attr(graph_group(D,S),flex_direction,row) :- active_domain(D), graph_group(S,_,_).
+attr(graph_group(D,S),class,("d-flex";"flex-row";"flex-wrap";"align-items-center";"gap-2")) :- active_domain(D), graph_group(S,_,_).
+
+elem(graph_group_title(D,S),label,graph_group(D,S)) :- active_domain(D), graph_group(S,_,_).
+attr(graph_group_title(D,S),order,1) :- active_domain(D), graph_group(S,_,_).
+attr(graph_group_title(D,S),label,Title) :- active_domain(D), graph_group(S,_,Title).
+attr(graph_group_title(D,S),class,("fw-semibold";"m-0";"text-nowrap")) :- active_domain(D), graph_group(S,_,_).
+attr(graph_group_title(D,S),"font-size","12px") :- active_domain(D), graph_group(S,_,_).
+attr(graph_group_title(D,S),"color","#64748B") :- active_domain(D), graph_group(S,_,_).
+
+% The grey track around the buttons of a group.
+elem(graph_track(D,S),container,graph_group(D,S)) :- active_domain(D), graph_group(S,_,_).
+attr(graph_track(D,S),order,2) :- active_domain(D), graph_group(S,_,_).
+attr(graph_track(D,S),flex_direction,row) :- active_domain(D), graph_group(S,_,_).
+attr(graph_track(D,S),class,("d-flex";"flex-row";"flex-wrap";"align-items-center")) :- active_domain(D), graph_group(S,_,_).
+attr(graph_track(D,S),"gap","4px") :- active_domain(D), graph_group(S,_,_).
+attr(graph_track(D,S),"padding","4px") :- active_domain(D), graph_group(S,_,_).
+attr(graph_track(D,S),"border-radius","10px") :- active_domain(D), graph_group(S,_,_).
+attr(graph_track(D,S),"border","1px solid #E2E8F0") :- active_domain(D), graph_group(S,_,_).
+attr(graph_track(D,S),background_color,"#F1F5F9") :- active_domain(D), graph_group(S,_,_).
+
+% ------------------------------------------------------------
+% Buttons
+% ------------------------------------------------------------
+
+% graph_button(Setting,Value,Order,Label).
+graph_button(graph_show,edges,1,"Show all edges").
+graph_button(graph_show,hyperedges,2,"Show all hyperedges").
+graph_button(graph_hover,edges,1,"Edge hover").
+graph_button(graph_hover,hyperedges,2,"Hyperedge hover").
+
+graph_button_element(graph_button(D,S,V),S) :- active_domain(D), graph_button(S,V,_,_).
+
+graph_button_state(S,V,on)  :- graph_button(S,V,_,_), graph_state(S,V).
+graph_button_state(S,V,off) :- graph_button(S,V,_,_), not graph_state(S,V).
+
+elem(graph_button(D,S,V),button,graph_track(D,S)) :- active_domain(D), graph_button(S,V,_,_).
+attr(graph_button(D,S,V),order,O) :- active_domain(D), graph_button(S,V,O,_).
+attr(graph_button(D,S,V),label,Label) :- active_domain(D), graph_button(S,V,_,Label).
+attr(graph_button(D,S,V),class,("btn-sm";"text-nowrap";"fw-semibold")) :- active_domain(D), graph_button(S,V,_,_).
+
+% A click turns the button on, or off if it is already on.
+when(graph_button(D,S,V),click,context,(S,V)) :- active_domain(D), graph_button_state(S,V,off).
+when(graph_button(D,S,V),click,context,(S,none)) :- active_domain(D), graph_button_state(S,V,on).
+when(graph_button(D,S,V),click,call,get) :- active_domain(D), graph_button(S,V,_,_).
+
+% ------------------------------------------------------------
+% Button appearance
+% ------------------------------------------------------------
+
+attr(graph_button(D,S,V),icon,"fa-toggle-on") :- active_domain(D), graph_button_state(S,V,on).
+attr(graph_button(D,S,V),icon,"fa-toggle-off") :- active_domain(D), graph_button_state(S,V,off).
+
+% graph_button_style(State,Attribute,Value).
+graph_button_style((on;off),"font-size","13px").
+graph_button_style((on;off),"padding","6px 12px").
+graph_button_style((on;off),"border-radius","7px").
+graph_button_style((on;off),"transition","background-color 0.15s, color 0.15s").
+
+graph_button_style(on,"background-color","#2563EB").
+graph_button_style(on,"color","#FFFFFF").
+graph_button_style(on,"border","1px solid #2563EB").
+graph_button_style(on,"box-shadow","0 1px 3px rgba(37,99,235,0.35)").
+
+graph_button_style(off,"background-color","transparent").
+graph_button_style(off,"color","#475569").
+graph_button_style(off,"border","1px solid transparent").
+graph_button_style(off,"box-shadow","none").
+
+attr(graph_button(D,S,V),A,X) :- active_domain(D), graph_button_state(S,V,State), graph_button_style(State,A,X).
+
+% Feedback while the mouse is over a button.
+graph_button_mouse(on,"#1D4ED8").
+graph_button_mouse(off,"#FFFFFF").
+
+when(graph_button(D,S,V),mouseenter,update,(graph_button(D,S,V),"background-color",X)) :-
+    active_domain(D), graph_button_state(S,V,State), graph_button_mouse(State,X).
+when(graph_button(D,S,V),mouseleave,update,(graph_button(D,S,V),"background-color",X)) :-
+    active_domain(D), graph_button_state(S,V,State), graph_button_style(State,"background-color",X).
+
+% ------------------------------------------------------------
+% Hint for the current hover setting
+% ------------------------------------------------------------
+
+graph_hint(edges,"Hover over a cell to see its edges").
+graph_hint(hyperedges,"Hover over a cell to see its hyperedges").
+
+elem(graph_hint(D),label,graph_controls(D)) :- active_domain(D), graph_state(graph_hover,V), graph_hint(V,_).
+attr(graph_hint(D),order,3) :- active_domain(D), graph_state(graph_hover,V), graph_hint(V,_).
+attr(graph_hint(D),label,Text) :- active_domain(D), graph_state(graph_hover,V), graph_hint(V,Text).
+attr(graph_hint(D),class,("m-0";"ms-auto")) :- active_domain(D), graph_state(graph_hover,V), graph_hint(V,_).
+attr(graph_hint(D),"font-size","12px") :- active_domain(D), graph_state(graph_hover,V), graph_hint(V,_).
+attr(graph_hint(D),"color","#64748B") :- active_domain(D), graph_state(graph_hover,V), graph_hint(V,_).
 
 % ============================================================
 % SHARED MODAL APPEARANCE
