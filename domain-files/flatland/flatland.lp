@@ -2,3 +2,4 @@
 #include "flatland_visual.lp". % Images for the objects depending on their properties.
 #include "flatland_domain.lp". % Defines the declared types,roles.
 % #include "flatland_generic_x3_y4.lp". % Contains generic instances of flatland domain.
+#include "conversion/flatland_generic_into_actual_encoding.lp".
